@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FinLens — Financial Report Analyzer</title>
+    <!-- PDF.js from CDNJS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
+    <link rel="stylesheet" href="/src/index.css" />
+  </head>
+  <body class="bg-gray-50/50 text-gray-900 min-h-screen flex flex-col font-sans antialiased selection:bg-blue-100 selection:text-blue-900">
+    
+    <!-- Top Header (Height 60px) -->
+    <header id="header" class="h-[60px] bg-white border-b border-gray-200 flex items-center justify-between px-6 shrink-0 z-10">
+      <div class="flex items-center gap-3">
+        <!-- Logo Block -->
+        <div class="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-sm shadow-xs">
+          F
+        </div>
+        <span class="text-xl font-semibold text-gray-800 tracking-tight">FinLens</span>
+        <span class="px-2 py-0.5 bg-blue-50 text-blue-600 text-[10px] font-semibold rounded border border-blue-100">v1.4</span>
+      </div>
+
+      <div class="flex items-center gap-4">
+        <!-- Status Indicator / Active Provider -->
+        <div class="hidden sm:flex items-center gap-2 text-sm text-gray-500 font-medium">
+          <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
+          <span id="active-badge">Built-in Gemini Active</span>
+        </div>
+
+        <!-- Settings Button -->
+        <button id="settings-btn" class="p-2 text-gray-400 hover:text-gray-600 transition-colors rounded-full hover:bg-gray-100 cursor-pointer" title="Settings">
+          <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1-1-1.72v-.51a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace (Fully split responsive layout) -->
+    <main class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+      
+      <!-- Left Panel (Sidebar): 400px width -->
+      <aside class="w-full md:w-[400px] md:min-w-[400px] border-b md:border-b-0 md:border-r border-gray-200 bg-white flex flex-col shrink-0">
+        
+        <!-- Document Source Upload Panel -->
+        <div class="p-6 border-b border-gray-100">
+          <!-- Drop Zone -->
+          <div id="drop-zone" class="border-2 border-dashed border-gray-200 rounded-xl p-8 flex flex-col items-center justify-center text-center hover:border-blue-400 transition-colors cursor-pointer bg-gray-50/50">
+            <svg class="h-8 w-8 text-gray-400 mb-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+            </svg>
+            <p class="text-sm font-medium text-gray-700">Drop financial PDF here</p>
+            <p class="text-xs text-gray-400 mt-1">10-K, Earnings, or Reports</p>
+            <input type="file" id="file-input" class="hidden" accept="application/pdf" />
+          </div>
+
+          <!-- Document Loaded Details -->
+          <div id="doc-details" class="hidden space-y-3.5 bg-gray-50/50 p-4 border border-gray-100 rounded-xl">
+            <div class="flex items-start space-x-3">
+              <div class="p-2 bg-blue-50 text-blue-600 rounded-lg shrink-0">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                </svg>
+              </div>
+              <div class="min-w-0 flex-1">
+                <p id="doc-name" class="text-sm font-semibold text-gray-900 truncate">financial_report.pdf</p>
+                <p id="doc-meta" class="text-xs text-gray-500 mt-0.5">14 pages • 2.4 MB • 42 segments</p>
+              </div>
+            </div>
+            
+            <button id="clear-doc-btn" class="w-full py-2 bg-white hover:bg-gray-50 border border-gray-200 text-gray-600 rounded-lg text-xs font-semibold transition-colors cursor-pointer flex items-center justify-center space-x-2 shadow-xs">
+              <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+              </svg>
+              <span>Clear and Upload New</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Chunks list & Details -->
+        <div class="flex-1 flex flex-col min-h-0 bg-white">
+          <div class="px-6 py-4 flex items-center justify-between bg-gray-50/50 border-b border-gray-100">
+            <h2 class="text-xs font-bold text-gray-400 uppercase tracking-wider">Extracted Chunks</h2>
+            <span id="excerpt-count" class="text-[10px] bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded font-mono font-bold">0 segments</span>
+          </div>
+
+          <div id="excerpts-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-3">
+            <div class="text-center py-10 text-gray-400 text-xs font-sans">
+              Upload a document to view segmented chunks.
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Panel: Flex space for chat & metrics analysis dashboard -->
+      <section class="flex-1 flex flex-col bg-white overflow-hidden min-h-0">
+        
+        <!-- Tab Headers (Height 14/56px) -->
+        <div class="h-14 border-b border-gray-100 flex items-center px-6 shrink-0 bg-white">
+          <div class="flex bg-gray-100 rounded-lg p-1 w-fit">
+            <button id="tab-chat" class="px-5 py-1.5 text-xs font-semibold rounded-md bg-white text-gray-800 shadow-xs cursor-pointer transition-all">
+              Chat Mode
+            </button>
+            <button id="tab-extract" class="px-5 py-1.5 text-xs font-medium rounded-md text-gray-500 hover:text-gray-700 cursor-pointer transition-all">
+              Auto-Extract
+            </button>
+          </div>
+        </div>
+
+        <!-- Workspace content -->
+        <div class="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+          
+          <!-- View 1: Chat free-form Q&A -->
+          <div id="chat-view" class="flex-1 flex flex-col min-h-0 overflow-hidden bg-white">
+            <!-- Messages Container -->
+            <div id="chat-container" class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6 no-scrollbar">
+              <div class="text-center py-20 text-gray-400 text-sm" id="help-hint">
+                Please upload a financial document on the left panel to begin analysis.
+              </div>
+            </div>
+
+            <!-- Chat input panel -->
+            <div class="p-6 border-t border-gray-100 bg-white">
+              <div class="relative flex items-center">
+                <input type="text" id="chat-input" placeholder="Ask about financial metrics..." class="w-full bg-gray-50 border border-gray-200 rounded-2xl px-6 py-4 pr-16 focus:outline-hidden focus:ring-2 focus:ring-blue-100 focus:border-blue-400 transition-all text-sm text-gray-800 placeholder-gray-400" />
+                <button id="send-btn" class="absolute right-3 p-2 bg-blue-600 text-white rounded-xl shadow-lg shadow-blue-200/50 hover:bg-blue-700 transition-all cursor-pointer">
+                  <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <line x1="22" y1="2" x2="11" y2="13" />
+                    <polygon points="22 2 15 22 11 13 2 9 22 2" />
+                  </svg>
+                </button>
+              </div>
+              <div class="mt-3 flex justify-center text-[10px] text-gray-400 uppercase tracking-widest font-semibold text-center">
+                Cites strictly from provided document excerpts
+              </div>
+            </div>
+          </div>
+
+          <!-- View 2: Auto Extraction Dashboard -->
+          <div id="extract-view" class="hidden flex-1 overflow-y-auto p-6 md:p-8 space-y-6 no-scrollbar bg-gray-50/20">
+            
+            <!-- Dynamic KPI Extraction CTA card -->
+            <div class="flex flex-col items-center justify-center py-10 px-6 space-y-4 border border-dashed border-gray-200 rounded-xl bg-white shadow-xs">
+              <div class="p-3 bg-blue-50 text-blue-600 rounded-xl">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </div>
+              <div class="text-center max-w-sm">
+                <h3 class="text-sm font-semibold text-gray-800">Automated Financial Dashboard</h3>
+                <p class="text-xs text-gray-400 mt-1">Leverage LLM extraction pipelines to crawl the segments and auto-synthesize crucial metrics (Revenue, Profit, Margins, Growth) instantly.</p>
+              </div>
+              <button id="extract-btn" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold transition-all cursor-pointer shadow-xs flex items-center space-x-2">
+                <span>Extract Financial Metrics</span>
+              </button>
+            </div>
+
+            <!-- Loader -->
+            <div id="extract-loading" class="hidden flex flex-col items-center justify-center py-10 space-y-3 bg-white border border-gray-100 rounded-xl p-6 shadow-xs">
+              <svg class="animate-spin h-7 w-7 text-blue-600" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+              </svg>
+              <p class="text-xs font-medium text-gray-500">Retrieving segment indexing tables and extracting key values...</p>
+            </div>
+
+            <!-- Dashboard grids -->
+            <div id="extract-results" class="hidden space-y-6">
+              
+              <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <!-- Card 1: Revenue -->
+                <div id="m-rev" class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col justify-between custom-shadow">
+                  <div>
+                    <div class="flex justify-between items-start mb-2">
+                      <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-400">Total Revenue</span>
+                      <span class="metric-badge text-[9px] font-mono bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium border border-blue-100">Excerpt 1</span>
+                    </div>
+                    <p class="metric-value text-base font-bold text-gray-900 leading-tight">$0.00</p>
+                  </div>
+                  <div class="mt-2 text-[10px] text-emerald-600 font-medium flex items-center space-x-1">
+                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 10.5L12 3m0 0l7.5 7.5M12 3v18" />
+                    </svg>
+                    <span class="metric-growth">+0% YoY</span>
+                  </div>
+                </div>
+
+                <!-- Card 2: Net Income -->
+                <div id="m-income" class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col justify-between custom-shadow">
+                  <div>
+                    <div class="flex justify-between items-start mb-2">
+                      <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-400">Net Income</span>
+                      <span class="metric-badge text-[9px] font-mono bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium border border-blue-100">Excerpt 2</span>
+                    </div>
+                    <p class="metric-value text-base font-bold text-gray-900 leading-tight">$0.00</p>
+                  </div>
+                  <div class="mt-2 text-[9px] text-gray-400 font-sans">Bottom line profitability</div>
+                </div>
+
+                <!-- Card 3: EPS -->
+                <div id="m-eps" class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col justify-between custom-shadow">
+                  <div>
+                    <div class="flex justify-between items-start mb-2">
+                      <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-400">Diluted EPS</span>
+                      <span class="metric-badge text-[9px] font-mono bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium border border-blue-100">Excerpt 2</span>
+                    </div>
+                    <p class="metric-value text-base font-bold text-gray-900 leading-tight">$0.00</p>
+                  </div>
+                  <div class="mt-2 text-[9px] text-gray-400 font-sans">Earnings Per Share</div>
+                </div>
+
+                <!-- Card 4: Gross Margin -->
+                <div id="m-margin" class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col justify-between custom-shadow">
+                  <div>
+                    <div class="flex justify-between items-start mb-2">
+                      <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-400">Gross Margin</span>
+                      <span class="metric-badge text-[9px] font-mono bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium border border-blue-100">Excerpt 3</span>
+                    </div>
+                    <p class="metric-value text-base font-bold text-gray-900 leading-tight">00.0%</p>
+                  </div>
+                  <div class="mt-2 text-[9px] text-gray-400 font-sans">Sales vs production costs</div>
+                </div>
+
+                <!-- Card 5: YoY Growth -->
+                <div id="m-growth" class="bg-white border border-gray-100 rounded-xl p-4 flex flex-col justify-between custom-shadow col-span-2 md:col-span-1">
+                  <div>
+                    <div class="flex justify-between items-start mb-2">
+                      <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-400">YoY Growth</span>
+                      <span class="metric-badge text-[9px] font-mono bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-medium border border-blue-100">Excerpt 4</span>
+                    </div>
+                    <p class="metric-value text-base font-bold text-gray-900 leading-tight">0.0%</p>
+                  </div>
+                  <div class="mt-2 text-[9px] text-gray-400 font-sans">Annual growth rate</div>
+                </div>
+              </div>
+
+              <!-- Analyst Commentary Card -->
+              <div class="bg-gray-50 border border-gray-100 rounded-xl p-5 custom-shadow space-y-3">
+                <div class="flex items-center space-x-2">
+                  <svg class="h-4.5 w-4.5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
+                  </svg>
+                  <h4 class="text-xs font-semibold text-gray-900 uppercase tracking-tight">Analyst Commentary</h4>
+                </div>
+                <div id="extract-commentary" class="text-xs text-gray-600 leading-relaxed font-sans whitespace-pre-line">
+                  Extracted metrics analysis summary will appear here.
+                </div>
+              </div>
+
+              <!-- Collapsible Sources underneath the extract results -->
+              <div id="extract-sources"></div>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- Settings & API Key Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-gray-950/40 backdrop-blur-xs">
+      <div class="bg-white rounded-2xl border border-gray-100 shadow-xl max-w-sm w-full p-6 space-y-5 animate-fade-in">
+        
+        <div class="flex justify-between items-center border-b border-gray-100 pb-3">
+          <div class="flex items-center space-x-2">
+            <svg class="h-4.5 w-4.5 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.343 3.94c.09-.542.56-.94 1.11-.94h1.093c.55 0 1.02.398 1.11.94l.149.894c.07.424.384.764.78.93.098.04.195.088.29.135.35.172.771.22 1.154.077l.844-.315a1.125 1.125 0 011.37.49l.547.947a1.125 1.125 0 01-.26 1.43l-.684.562c-.315.26-.462.67-.432 1.077.01.103.01.207 0 .31-.03.407.117.817.432 1.077l.684.562a1.125 1.125 0 01.26 1.43l-.547.947a1.125 1.125 0 01-1.37.49l-.844-.315c-.383-.143-.804-.095-1.154.077a6.03 6.03 0 01-.29.136c-.396.166-.71.506-.78.93l-.15.894c-.09.542-.56.94-1.11.94h-1.094c-.55 0-1.02-.398-1.11-.94l-.148-.894c-.071-.424-.384-.764-.781-.93a6.03 6.03 0 01-.29-.135c-.35-.172-.771-.22-1.154-.077l-.844.315a1.125 1.125 0 01-1.37-.49l-.546-.947a1.125 1.125 0 01.26-1.43l.684-.562c.315-.26.463-.67.433-1.077a6.04 6.04 0 010-.31c.03-.407-.118-.817-.433-1.077l-.684-.562a1.125 1.125 0 01-.26-1.43l.546-.947a1.125 1.125 0 011.37-.49l.844.315c.383.143.804.095 1.154-.077.095-.047.192-.095.29-.136.396-.166.71-.506.78-.93l.15-.894z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <h3 class="text-sm font-semibold text-gray-900">Settings &amp; Keys</h3>
+          </div>
+          <button id="close-settings" class="text-gray-400 hover:text-gray-600 font-bold text-lg cursor-pointer">&times;</button>
+        </div>
+
+        <div class="space-y-4">
+          <!-- Provider Selector -->
+          <div class="space-y-1.5">
+            <label for="provider-select" class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">AI Model Provider</label>
+            <select id="provider-select" class="w-full bg-gray-50 border border-gray-100 text-xs rounded-lg p-2.5 text-gray-700 focus:outline-hidden focus:border-blue-500">
+              <option value="built-in-gemini">Built-in Gemini API (Free, server-side)</option>
+              <option value="custom-anthropic">Custom Claude (Anthropic API Key)</option>
+              <option value="custom-gemini">Custom Gemini (Gemini API Key)</option>
+            </select>
+          </div>
+
+          <!-- Custom API Key input -->
+          <div id="key-input-container" class="space-y-1.5 hidden animate-fade-in">
+            <label for="api-key-input" class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Custom API Key</label>
+            <input type="password" id="api-key-input" class="w-full bg-gray-50 border border-gray-100 text-xs rounded-lg p-2.5 text-gray-700 focus:outline-hidden focus:border-blue-500" placeholder="Paste your API key here..." />
+          </div>
+
+          <div id="warning-text-container" class="bg-amber-50 border border-amber-100 p-3 rounded-lg flex gap-3 hidden">
+            <svg class="h-4.5 w-4.5 text-amber-600 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <p id="warning-text" class="text-[10px] text-amber-800 leading-tight font-medium">Key is stored in memory only and cleared on refresh.</p>
+          </div>
+        </div>
+
+        <div class="flex space-x-3 pt-2">
+          <button id="save-settings" class="w-full bg-gray-900 hover:bg-gray-800 text-white py-2 rounded-lg text-sm font-semibold cursor-pointer transition-colors shadow-xs">Save Configuration</button>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Application Module Entry -->
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

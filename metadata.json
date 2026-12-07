@@ -1,0 +1,6 @@
+{
+  "name": "FinLens",
+  "description": "A lightweight financial report analyzer utilizing semantic search and AI models to inspect financial documents, earnings releases, and 10-K filings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
